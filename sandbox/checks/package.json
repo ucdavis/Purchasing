@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "smoke": "node smoke.mjs",
-    "a11y": "node smoke.mjs --axe"
+    "a11y": "node accessibility.mjs --report-only",
+    "test:a11y": "node accessibility.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

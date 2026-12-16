@@ -42,6 +42,19 @@ docker compose -f .devcontainer/docker-compose.sandbox.yml up --build --wait
 
 See the [sandbox guide](docs/SANDBOX.md) for order entry, search refresh, isolated ports, keyboard testing and the Playwright and axe checks.
 
+## Check accessibility locally
+
+With the seeded Docker sandbox running, use Node 22.18 or newer. Install the browser tools once from the repository root.
+
+```sh
+npm ci --prefix sandbox/checks
+(cd sandbox/checks && npx playwright install chromium)
+```
+
+Run `npm run a11y` to walk the main screens with Playwright and axe. Open `output/playwright/accessibility/index.html` for screenshots and WCAG 2.1 A and AA findings. The scan leaves orders and preferences unchanged.
+
+See the [accessibility guide](docs/ACCESSIBILITY.md) for the screens covered, how to read findings, strict mode and manual keyboard checks. These checks run on demand only.
+
 ## Set up ordinary development
 
 Install the SDK selected by [global.json](global.json),
