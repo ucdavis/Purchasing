@@ -14,6 +14,7 @@ export function sandboxURL({ SANDBOX_PORT = '5285', A11Y_BASE_URL } = {}) {
 export async function sandboxPage(browser, baseURL, onError, { readOnly = false, expectedError } = {}) {
   const page = await browser.newPage({ baseURL, serviceWorkers: 'block', reducedMotion: 'reduce' });
   page.setDefaultTimeout(15_000);
+  const blocked = new WeakSet();
   await page.context().route('**/*', route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -25,9 +26,15 @@ export async function sandboxPage(browser, baseURL, onError, { readOnly = false,
     } else {
       return route.continue();
     }
+    blocked.add(request);
     return route.abort();
   });
   page.on('pageerror', error => onError(error.message));
+  page.on('requestfailed', request => {
+    const reason = request.failure()?.errorText;
+    if (blocked.has(request) || (request.isNavigationRequest() && reason === 'net::ERR_ABORTED')) return;
+    onError((reason || 'Request failed') + ' ' + request.url());
+  });
   page.on('response', response => {
     if (response.status() >= 400 && !expectedError?.(response)) {
       onError(response.status() + ' ' + response.url());

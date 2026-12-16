@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { sandboxURL } from './browser.mjs';
+import { sandboxPage, sandboxURL } from './browser.mjs';
 import { exitStatus, render, summarize } from './report.mjs';
 
 const rule = {
@@ -21,6 +21,27 @@ test('only accept local sandbox origins and honor explicit port selection', () =
   for (const url of ['http://example.test:5285', 'http://localhost:5285/path', 'http://user@localhost:5285']) {
     assert.throws(() => sandboxURL({ A11Y_BASE_URL: url }));
   }
+});
+
+test('a failed stylesheet invalidates the scan without double-counting blocked requests or cancelled navigation', async t => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const errors = [];
+  const origin = sandboxURL({});
+  const page = await sandboxPage(browser, origin, message => errors.push(message), { readOnly: true });
+  await page.route('/profile', route => route.fulfill({
+    contentType: 'text/html', body: '<link rel="stylesheet" href="/style.css"><h1>Profile</h1>',
+  }));
+  await page.route('/style.css', route => route.abort('connectionreset'));
+  await page.goto('/profile');
+  assert.equal(await page.getByRole('heading').textContent(), 'Profile');
+  assert.deepEqual(errors, ['net::ERR_CONNECTION_RESET ' + origin + '/style.css']);
+  assert.equal(exitStatus({ states: [state], errors }, true), 2);
+
+  await page.evaluate(() => fetch('/blocked', { method: 'POST' }).catch(() => {}));
+  await page.route('/cancelled', route => route.abort('aborted'));
+  await assert.rejects(page.goto('/cancelled'), /ERR_ABORTED/);
+  assert.deepEqual(errors.slice(1), ['Blocked POST /blocked']);
 });
 
 test('distinguish repeated occurrences from rules and manual reviews', () => {

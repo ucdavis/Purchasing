@@ -50,7 +50,7 @@ Each run replaces `output/playwright/accessibility/index.html` and `results.json
 | `npm run test:a11y` | Return exit code 1 when axe finds violations. Set `A11Y_REPORT_ONLY=true` for advisory behavior. |
 | `npm run a11y -- --wcag22` | Include the additional WCAG 2.2 A and AA rules supported by the installed axe version. |
 
-Setup errors, failed interactions, unexpected HTTP errors, axe exceptions or scanning zero states fail either mode. A failed journey is listed in the report and other journeys can still finish. The invalid search example expects a 400 response with the syntax alert.
+Setup errors, failed interactions, unexpected HTTP or network errors, axe exceptions or scanning zero states fail either mode. For example, a dropped stylesheet connection can change contrast results even if the page loads. A failed journey is listed in the report and other journeys can still finish. The invalid search example expects a 400 response with the syntax alert.
 
 ## Check by hand
 
