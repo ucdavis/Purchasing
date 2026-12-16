@@ -2,7 +2,9 @@
   "name": "purchasing",
   "private": true,
   "scripts": {
-    "start": "node scripts/start.mjs"
+    "start": "node scripts/start.mjs",
+    "a11y": "npm --prefix sandbox/checks run a11y --",
+    "test:a11y": "npm --prefix sandbox/checks run test:a11y --"
   },
   "engines": {
     "node": ">=22.18.0"

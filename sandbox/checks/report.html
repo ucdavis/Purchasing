@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>PrePurchasing accessibility review</title>
+<style>
+  * { box-sizing:border-box }
+  :root { color-scheme:light; --ink:#102d4e; --gray:#425970; --border:#ccd7e2; --blue:#06578b }
+  body { font:1rem/1.5 system-ui,sans-serif; margin:0; color:var(--ink); background:#f4f7fa; overflow-wrap:anywhere }
+  .wrap { width:min(68rem,92%); margin:auto }
+  header { background:#05294d; color:white; border-top:5px solid #ffbf00; padding:1.25rem 0 3.25rem }
+  .top,.filters { display:flex; align-items:center; flex-wrap:wrap; gap:.85rem }
+  .top { justify-content:space-between }
+  .top b { color:#ffcf5b; font-size:1.1rem }
+  .top span { border:1px solid #7596ba; padding:.25rem .75rem; font-size:.9rem; border-radius:.4rem }
+  h1 { margin:.7rem 0 0; font-size:clamp(1.8rem,4vw,2.45rem); letter-spacing:-.035em; line-height:1.2 }
+  h2,h3 { margin:0; line-height:1.3 }
+  h2 { font-size:1.35rem }
+  h3 { margin-top:1.2rem; font-size:1.05rem }
+  p,footer,.muted,small,.location { color:var(--gray) }
+  p { margin:.45rem 0 1rem }
+  header p { color:#d0e4f8; margin-bottom:0; font-size:.95rem }
+  section,.metrics { background:white; padding:1.35rem; margin:1.4rem 0; border:1px solid var(--border); border-radius:.8rem }
+  main.wrap { margin-top:-2rem }
+  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; font-size:.94rem; margin:0 0 1rem }
+  .metrics div { padding-left:1rem; border-left:3px solid #88afcb }
+  .metrics div:nth-child(2) { border-color:#b03b2e }
+  .metrics b { display:block; font-size:1.9rem; line-height:1.25; font-variant-numeric:tabular-nums }
+  a,code { color:var(--blue) }
+  button,select { font:inherit; color:var(--ink); background:white; border:1px solid #889aab; border-radius:.4rem; padding:.45rem .75rem; max-width:100% }
+  button,select,summary { cursor:pointer }
+  :focus-visible { outline:3px solid #0768b1; outline-offset:3px }
+  summary:hover,button:hover { background:#edf6ff }
+  .rules { display:grid; grid-template-columns:1fr 1fr; column-gap:1.75rem; row-gap:.2rem }
+  .rules button { display:grid; align-items:center; grid-template-columns:10.8rem 1fr 2rem 4.7rem; gap:.55rem; text-align:left; font-size:.9rem; border-color:transparent; padding:.45rem .55rem }
+  .rules button[aria-pressed=true] { background:#e0f1fc; border-color:var(--blue); box-shadow:inset .22rem 0 var(--blue) }
+  .rules strong,.rules small { text-align:right; font-variant-numeric:tabular-nums }
+  .rules small { font-size:.86rem }
+  .track { background:#e7edf4 }
+  .track,.track span { display:block; height:.52rem; border-radius:1rem }
+  .track span { background:#196497; min-width:3px }
+  .filters { margin-bottom:.75rem }
+  .filters h2 { margin-right:auto }
+  .filters label,.filters button { font-size:.92rem }
+  #status { font-size:.92rem }
+  .screen { border-top:1px solid var(--border) }
+  .screen > summary { display:grid; grid-template-columns:1rem minmax(10rem,1fr) 8rem 7rem 7rem; gap:.65rem; align-items:center; padding:1rem .6rem; font-size:.93rem; list-style:none }
+  .screen > summary::-webkit-details-marker { display:none }
+  .screen > summary::before { content:""; border:solid var(--blue); border-width:0 2px 2px 0; width:.43rem; height:.43rem; transform:rotate(-45deg) }
+  .screen[open] > summary::before { transform:rotate(45deg) }
+  .screen[open] > summary { background:#e9f3fb }
+  .screen-name,.issue { font-weight:650 }
+  .screen-name { font-size:1rem }
+  .issue { color:#982f22 }
+  .body { padding:1rem; background:#f7fafc }
+  .finding,.capture { margin:.65rem 0; border-radius:.4rem; border:1px solid var(--border); background:white }
+  summary { padding:.75rem }
+  .finding.match { border:2px solid var(--blue) }
+  .finding p { padding:0 1rem }
+  .capture img { width:100%; display:block; border-top:1px solid var(--border) }
+  ol { padding:0 1rem 0 2.6rem }
+  li { padding:.75rem .35rem; border-top:1px solid var(--border) }
+  pre,code { white-space:pre-wrap; font: .9rem/1.55 ui-monospace,monospace; overflow-wrap:anywhere }
+  pre { background:#edf2f6; padding:.75rem; margin:.4rem 0; border-radius:.3rem }
+  .reason { background:transparent; font:inherit; padding:.15rem 0 }
+  .errors { border-left:5px solid #982f22; margin-top:0 }
+  footer { margin:1rem 0 2.5rem }
+  @media(max-width:59rem) { .rules { grid-template-columns:1fr } .metrics { grid-template-columns:1fr 1fr } }
+  @media(max-width:44rem) {
+    section,.metrics { padding:.8rem }
+    .screen > summary { grid-template-columns:1rem 1fr 1fr; gap:.45rem }
+    .screen-name { grid-column:2/-1 }
+    .screen .role { grid-column:2/-1 }
+    .screen > summary span:nth-of-type(3) { grid-column:2 }
+    .rules button { grid-template-columns:minmax(6rem,1fr) 1.6rem 4.4rem; padding:.55rem .25rem }
+    .track { display:none }
+    .filters h2 { flex-basis:100% }
+    .body { padding:.6rem }
+  }
+</style>
+</head>
+<body>
+<!-- results -->
+<script>
+  const role = document.querySelector('#role');
+  const kind = document.querySelector('#kind');
+  const options = [...document.querySelectorAll('[data-rule]')];
+  const screens = [...document.querySelectorAll('.screen')];
+  let rule = '';
+  function filter() {
+    for (const button of options) button.setAttribute('aria-pressed', String(button.dataset.rule === rule));
+    for (const screen of screens) {
+      const data = screen.dataset;
+      for (const finding of screen.querySelectorAll('[data-violation]')) {
+        finding.classList.toggle('match', finding.dataset.violation === rule);
+      }
+      screen.hidden = (role.value && data.role !== role.value) ||
+        (rule && !data.rules.split(' ').includes(rule)) ||
+        (kind.value === 'issue' && !data.rules) ||
+        (kind.value === 'clear' && Boolean(data.rules)) ||
+        (kind.value === 'review' && data.review === '0');
+    }
+    const count = screens.filter(s => !s.hidden).length;
+    document.querySelector('#status').textContent = count + ' of ' + screens.length + ' states' +
+      (rule ? ' with ' + rule + ' violations' : '') + '. Expand a row for evidence and a screenshot.';
+  }
+  for (const button of options) button.addEventListener('click', () => {
+    rule = rule === button.dataset.rule ? '' : button.dataset.rule;
+    if (rule && kind.value === 'clear') kind.value = '';
+    filter();
+  });
+  role.addEventListener('change', filter);
+  kind.addEventListener('change', () => { if (kind.value === 'clear') rule = ''; filter(); });
+  document.querySelector('#clear').addEventListener('click', () => {
+    role.value = kind.value = rule = '';
+    filter();
+  });
+  filter();
+</script>
+</body>
+</html>

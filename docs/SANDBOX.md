@@ -85,7 +85,7 @@ npm run smoke
 npm run a11y
 ```
 
-Both commands use Chromium, sign in via the keyboard and check the dashboard, requester review, search, history, new request form and pending approval. The checks fail on a broken journey, browser script exception, HTTP error or off-site request. **npm run a11y** also runs axe WCAG 2.0, 2.1 and 2.2 A/AA rules, prints findings by state and writes `sandbox/checks/axe-results.json`. Findings are informational. Test keyboard reachability, visible focus, zoom and screen reader output separately.
+The smoke check uses keyboard sign-in and verifies the dashboard, order review, search, history, request form and pending approval. The accessibility command runs the broader [manual accessibility walkthrough](ACCESSIBILITY.md) and generates a standalone HTML report at `output/playwright/accessibility/index.html` relative to the repository root. It targets WCAG 2.1 A and AA by default. Add `-- --wcag22` to include WCAG 2.2 rules.
 
 To exercise submission too, run `npm run smoke -- --create` from the same directory. Each run creates one order and checks that the approver can see it. Neither check approves or denies orders. Reset if DEMO-1001 has moved past the approver or you want to remove test requests.
 
