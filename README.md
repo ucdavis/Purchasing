@@ -29,7 +29,9 @@ With Docker Desktop running, start a seeded copy of the current checkout from th
 docker compose -f .devcontainer/docker-compose.sandbox.yml up --build --wait
 ```
 
-Open [local sign-in](http://127.0.0.1:5285/LogOn). Use **requester** to view DEMO-1001 or request a new order. Log out and use **approver** to review a pending request. Use fictional data only. No host SDKs, .NET user secrets, CAS account or campus services are needed.
+Open [local sign-in](http://127.0.0.1:5285/LogOn) on the default port. If you set `SANDBOX_PORT`, replace `5285` in the URL with that value.
+
+Use **requester** to view DEMO-1001 or request a new order. Log out and use **approver** to review a pending request. Use fictional data only. No host SDKs, .NET user secrets, CAS account or campus services are needed.
 
 The database persists across starts. To reset just this sandbox, remove its volumes and start again.
 

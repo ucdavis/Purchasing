@@ -10,7 +10,9 @@ Run these commands from the repository root with Docker Desktop running Linux co
 docker compose -f .devcontainer/docker-compose.sandbox.yml up --build --wait
 ```
 
-Open [local sign-in](http://127.0.0.1:5285/LogOn). Tab to **Login ID**, enter a login below, Tab to **Sign in as user** and press Enter. Use **Logout** to switch roles. Keep separate browser profiles if you need simultaneous sessions.
+Open [local sign-in](http://127.0.0.1:5285/LogOn). If you set `SANDBOX_PORT`, replace `5285` in every local link in this guide with your chosen port.
+
+Tab to **Login ID**, enter a login below, Tab to **Sign in as user** and press Enter. Use **Logout** to switch roles. Keep separate browser profiles if you need simultaneous sessions.
 
 | Login ID | What to try in Sandbox Lab |
 | --- | --- |
@@ -54,13 +56,15 @@ Reload the login page after reset. Browser storage survives Docker resets. If pr
 
 For schema changes, edit the table definition in [PurchasingTP.AzureDb](../PurchasingTP.AzureDb/dbo/Tables) and rerun the start command. Adding a nullable column normally preserves local edits. For a required column without a default, update [the fixture inserts](../sandbox/seed.sql) and reset the sandbox so the new rows receive values. See the [database guide](DATABASE.md) for the build options and read-only schema comparison steps.
 
-The defaults are project `purchasing-sandbox` and port `5285`. For another checkout, set **both** values before starting. Keep them set for stop, reset and checks too. Substitute your port in the links above.
+The defaults are project `purchasing-sandbox` and port `5285`. For another checkout, set **both** values before starting. Keep them set for stop, reset and checks too.
 
 ```sh
 export SANDBOX_PROJECT=purchasing-review
 export SANDBOX_PORT=5286
 docker compose -f .devcontainer/docker-compose.sandbox.yml up --build --wait
 ```
+
+With these values, use [sign-in on port 5286](http://127.0.0.1:5286/LogOn).
 
 For startup problems, inspect the service status and logs. A successful start leaves `database` and `index` exited with code 0.
 
