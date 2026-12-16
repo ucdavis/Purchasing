@@ -1,4 +1,5 @@
 @model LocalLoginModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     Layout = null;
 }
@@ -22,10 +23,20 @@
 <body>
     <main>
         <h1>Sign in to PrePurchasing</h1>
-        <p><a asp-action="LogOn" asp-route-useCas="true" asp-route-returnUrl="@Model.ReturnUrl">Sign in with CAS</a></p>
-        <hr />
-        <h2>Local development login</h2>
-        <p>Sign in as an existing, active user with their normal permissions.</p>
+        @if (!string.IsNullOrWhiteSpace(Configuration["LocalLogin:SandboxName"]))
+        {
+            <h2>Local sandbox</h2>
+            <p>Use <strong>requester</strong> to view or create a request, or <strong>approver</strong> to review DEMO-1001.
+                The next routing steps use <strong>manager</strong> and <strong>purchaser</strong>.</p>
+            <p>All records are fictional. Enter sample data only.</p>
+        }
+        else
+        {
+            <p><a asp-action="LogOn" asp-route-useCas="true" asp-route-returnUrl="@Model.ReturnUrl">Sign in with CAS</a></p>
+            <hr />
+            <h2>Local development login</h2>
+            <p>Sign in as an existing, active user with their normal permissions.</p>
+        }
         <form asp-action="LocalLogOn" method="post">
             <input asp-for="ReturnUrl" type="hidden" />
             <div>

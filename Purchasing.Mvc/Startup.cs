@@ -51,6 +51,8 @@ namespace Purchasing.Mvc
         }
 
         public IConfiguration Configuration { get; }
+        private string SandboxName => Configuration["LocalLogin:SandboxName"];
+        private bool IsSandbox => !string.IsNullOrWhiteSpace(SandboxName);
 
         public void ConfigureContainer(IWindsorContainer container)
         {
@@ -85,24 +87,31 @@ namespace Purchasing.Mvc
             .AddRazorOptions(options => options.ViewLocationExpanders.Add(new ModernUiViewLocationExpander()));
 
 
-            // add cas auth backed by a cookie signin scheme
-            services.AddAuthentication(options =>
+            var authentication = services.AddAuthentication(options =>
             {
                 options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
             })
             .AddCookie(options =>
                 {
+                    if (IsSandbox) options.Cookie.Name = $".Purchasing.{SandboxName}.Auth";
                     options.LoginPath = new PathString("/LogOn");
                     options.Events.OnRedirectToAccessDenied = context =>
                     {
                         context.Response.StatusCode = 401;
                         return Task.CompletedTask;
                     };
-                })
-            .AddCAS(options =>
+                });
+
+            if (IsSandbox)
             {
-                options.CasServerUrlBase = Configuration["CasUrl"];
-            });
+                // Browsers share cookies across localhost ports, including other development apps.
+                services.AddAntiforgery(options => options.Cookie.Name = $".Purchasing.{SandboxName}.Antiforgery");
+                services.Configure<CookieTempDataProviderOptions>(options => options.Cookie.Name = $".Purchasing.{SandboxName}.TempData");
+            }
+            else
+            {
+                authentication.AddCAS(options => options.CasServerUrlBase = Configuration["CasUrl"]);
+            }
             services.AddAuthorization(options =>
             {
                 // Assets can be managed by role or auth token (API)
@@ -122,6 +131,7 @@ namespace Purchasing.Mvc
             services.AddDistributedMemoryCache();
             services.AddSession(options =>
             {
+                if (IsSandbox) options.Cookie.Name = $".Purchasing.{SandboxName}.Session";
                 options.IdleTimeout = TimeSpan.FromMinutes(30);
                 options.Cookie.HttpOnly = true;
                 options.Cookie.IsEssential = true;
@@ -185,7 +195,15 @@ namespace Purchasing.Mvc
                 });
             }
 
-            app.UseHttpsRedirection();
+            if (IsSandbox)
+            {
+                if (!env.IsDevelopment() || !Configuration.GetValue<bool>("LocalLogin:Enabled"))
+                    throw new InvalidOperationException("The sandbox requires Development and local login.");
+            }
+            else
+            {
+                app.UseHttpsRedirection();
+            }
             app.UseStaticFiles();
             app.UseSerilogRequestLogging();
 

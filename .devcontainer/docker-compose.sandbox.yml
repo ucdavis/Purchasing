@@ -1,0 +1,113 @@
+# Standalone. Do not combine with docker-compose.yml.
+name: ${SANDBOX_PROJECT:-purchasing-sandbox}
+
+x-build: &build
+  context: ..
+  dockerfile: .devcontainer/sandbox.Dockerfile
+
+x-local: &local
+  ConnectionStrings__MainDB: Server=sql;Database=PrePurchasing;User ID=SandboxApp;Password=OnlyLocalSandbox123!;Encrypt=True;TrustServerCertificate=True
+  MainDB__Schema: PrePurchasing.dbo
+  Search__ElasticCloud__Url: http://search:9200
+  OTEL_SDK_DISABLED: "true"
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: &sa-password SandboxAdminOnly123!
+    volumes:
+      - sandbox-sql:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", 'SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "SELECT 1" > /dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  database:
+    build:
+      <<: *build
+      target: database
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: *sa-password
+
+  search:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.4
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ingest.geoip.downloader.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9200/_cluster/health?wait_for_status=yellow"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  index:
+    build:
+      <<: *build
+      target: index
+    depends_on:
+      database:
+        condition: service_completed_successfully
+      search:
+        condition: service_healthy
+    environment: *local
+
+  app:
+    build:
+      <<: *build
+      target: app
+    depends_on:
+      index:
+        condition: service_completed_successfully
+    environment:
+      <<: *local
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      AllowedHosts: localhost;127.0.0.1
+      LocalLogin__Enabled: "true"
+      LocalLogin__SandboxName: ${COMPOSE_PROJECT_NAME}
+      AzureStorageAccountName: sandboxonly
+      AzureStorageKey: c2FuZGJveA==
+    volumes:
+      - sandbox-keys:/home/app/.aspnet/DataProtection-Keys
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/LogOn"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  web:
+    build:
+      <<: *build
+      target: web
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [default, frontend]
+    ports:
+      - "127.0.0.1:${SANDBOX_PORT:-5285}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/LogOn"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+networks:
+  frontend:
+  default:
+    internal: true
+
+volumes:
+  sandbox-sql:
+  sandbox-keys:

@@ -17,7 +17,7 @@ namespace Purchasing.Tests.ServiceTests
     [DoNotParallelize]
     public class WebHostTests
     {
-        private static Task<IHost> StartHost(string environment)
+        private static Task<IHost> StartHost(string environment, string sandboxName = null)
         {
             return Program.CreateHostBuilder(Array.Empty<string>(), addUserSecrets: false)
                 .UseEnvironment(environment)
@@ -32,7 +32,8 @@ namespace Purchasing.Tests.ServiceTests
                         ["MainDB:Schema"] = "dbo",
                         ["Search:ElasticCloud:Url"] = "http://localhost:9200",
                         ["ElasticApm:Enabled"] = "false",
-                        ["LocalLogin:Enabled"] = "true"
+                        ["LocalLogin:Enabled"] = "true",
+                        ["LocalLogin:SandboxName"] = sandboxName
                     });
                 })
                 .ConfigureWebHost(web => web
@@ -58,6 +59,27 @@ namespace Purchasing.Tests.ServiceTests
             using var workgroups = await client.GetAsync("/Workgroup/Index");
             Assert.AreEqual(HttpStatusCode.Redirect, workgroups.StatusCode);
             Assert.AreEqual("/LogOn", workgroups.Headers.Location.AbsolutePath);
+        }
+
+        [TestMethod]
+        public async Task SandboxStaysLocalEvenWhenCasIsRequested()
+        {
+            using var host = await StartHost(Environments.Development, "sandbox-test");
+            using var client = host.GetTestClient();
+            using var login = await client.GetAsync("/LogOn?useCas=true");
+            Assert.AreEqual(HttpStatusCode.OK, login.StatusCode);
+            var html = await login.Content.ReadAsStringAsync();
+            StringAssert.Contains(html, "Local sandbox");
+            StringAssert.Contains(html, "action=\"/LogOn/Local\"");
+            Assert.IsFalse(html.Contains("Sign in with CAS"));
+            StringAssert.Contains(string.Join(",", login.Headers.GetValues("Set-Cookie")), ".Purchasing.sandbox-test.Antiforgery");
+        }
+
+        [TestMethod]
+        public async Task ProductionHostRejectsSandboxConfiguration()
+        {
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+                () => StartHost(Environments.Production, "sandbox-test"));
         }
 
         [TestMethod]
