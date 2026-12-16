@@ -23,6 +23,7 @@ namespace Purchasing.Mvc.Controllers
     {
         private readonly IRepositoryWithTypedId<User, string> _userRepository;
         private readonly bool _localLoginEnabled;
+        private readonly bool _sandbox;
 
         public string Message
         {
@@ -33,6 +34,7 @@ namespace Purchasing.Mvc.Controllers
             IWebHostEnvironment environment, IConfiguration configuration)
         {
             _userRepository = userRepository;
+            _sandbox = !string.IsNullOrWhiteSpace(configuration["LocalLogin:SandboxName"]);
             _localLoginEnabled = environment.IsDevelopment() && configuration.GetValue<bool>("LocalLogin:Enabled");
         }
         
@@ -49,7 +51,7 @@ namespace Purchasing.Mvc.Controllers
         public ActionResult LogOn(string returnUrl, bool useCas = false)
         {
             var redirectUrl = LocalReturnUrl(returnUrl);
-            if (_localLoginEnabled && !useCas)
+            if (_localLoginEnabled && (_sandbox || !useCas))
             {
                 ModelState.Remove(nameof(LocalLoginModel.ReturnUrl));
                 return View(new LocalLoginModel { ReturnUrl = redirectUrl });

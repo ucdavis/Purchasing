@@ -1,0 +1,6 @@
+<Project>
+  <!-- Only the Docker sandbox imports this target. Ordinary database builds stay schema-only. -->
+  <ItemGroup Condition="'$(SqlServer2022)' == 'true'">
+    <PostDeploy Include="$(MSBuildThisFileDirectory)seed.sql" />
+  </ItemGroup>
+</Project>
