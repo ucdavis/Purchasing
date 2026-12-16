@@ -14,7 +14,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Purchasing.Core", "Purchasi
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Purchasing.WS", "Purchasing.WS\Purchasing.WS.csproj", "{8BEC9B9F-DF26-4072-9C84-EAB76E1484A6}"
 EndProject
-Project("{00D1A9C2-B5F0-4AF3-8072-F6C62B433612}") = "PurchasingTP.AzureDb", "PurchasingTP.AzureDb\PurchasingTP.AzureDb.sqlproj", "{869BEB7A-7E1C-40D2-B8F5-8FAD6F049A1A}"
+Project("{42EA0DBD-9CF1-443E-919E-BE9C484E4577}") = "PurchasingTP.AzureDb", "PurchasingTP.AzureDb\PurchasingTP.AzureDb.sqlproj", "{869BEB7A-7E1C-40D2-B8F5-8FAD6F049A1A}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Purchasing.Mvc", "Purchasing.Mvc\Purchasing.Mvc.csproj", "{AD6F87B5-3E46-45C7-94E1-3625D8E44F33}"
 EndProject

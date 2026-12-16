@@ -26,6 +26,9 @@ then run `dotnet tool restore` from the repository root before a Release build.
 
 This project uses devcontainers, so make sure you have docker setup and then install the devcontainer extension for VSCode if necessary.
 
+See [the database project guide](docs/DATABASE.md) to build the schema on macOS,
+Linux or Windows and compare it with a database without deploying changes.
+
 ## SSL certs (one time setup for HTTPS)
 
 For HTTPS, set up your dev certs the first time you run a local .NET project. This is a one time setup for your machine, and you can use the same cert for all your projects. For local HTTP without certificates, see [Local login](#local-login).
