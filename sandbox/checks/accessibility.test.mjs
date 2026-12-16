@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { chromium } from 'playwright';
 import { sandboxURL } from './browser.mjs';
 import { exitStatus, render, summarize } from './report.mjs';
 
@@ -26,9 +27,16 @@ test('distinguish repeated occurrences from rules and manual reviews', () => {
   const review = { ...state, violations: [], incomplete: [rule] };
   const summary = summarize([state, state, review]);
   assert.deepEqual(summary, {
-    affected: 2, occurrences: 2, review: 1, rules: [{ id: 'label', states: 2, count: 2 }],
+    affected: 2, occurrences: 2, review: 1, rules: [{ id: 'label', level: 'A', states: 2, count: 2 }],
   });
   assert.equal(exitStatus({ states: [review], errors: [] }, false), 0);
+});
+
+test('group violations by axe level tags across WCAG versions, independently of impact', () => {
+  const violations = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa', 'wcag2aaa']
+    .map(tag => ({ ...rule, id: tag, tags: ['wcag143', tag] }));
+  const { rules } = summarize([{ ...state, violations }]);
+  assert.deepEqual(rules.map(r => r.level), ['A', 'AA', 'A', 'AA', 'A', 'AA', '']);
 });
 
 test('advisory mode tolerates violations and still fails for broken or empty scans', () => {
@@ -51,4 +59,32 @@ test('HTML report treats markup and failure messages as text', async () => {
   assert.match(report, /&lt;input id=&quot;uid&quot;&gt;/);
   assert.doesNotMatch(report, /<script>unexpected/);
   assert.match(report, /WCAG 4\.1\.2/);
+});
+
+test('level filters update the chart, screen evidence and manual reviews together', async t => {
+  const aa = { ...rule, id: 'color-contrast', tags: ['wcag2aa', 'wcag143'] };
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(await render({
+    startedAt: '2026-01-01T00:00:00Z', errors: [],
+    states: [{ ...state, violations: [rule, aa] }, { ...state, state: 'History', incomplete: [aa] }],
+  }));
+  const screens = page.locator('.screen:visible');
+  await page.getByRole('radio', { name: 'All levels 3' }).press('ArrowRight');
+  assert.equal(await page.locator('#occurrences').textContent(), '2');
+  assert.equal(await page.locator('#review').textContent(), '0');
+  assert.equal(await page.locator('.rules button:visible').count(), 1);
+  await page.getByRole('button', { name: /^label / }).click();
+  await page.getByRole('radio', { name: 'Level AA 1' }).check();
+  assert.equal(await page.locator('.rules [aria-pressed=true]').count(), 0);
+  assert.equal(await screens.count(), 1);
+  await screens.locator('> summary').press('Enter');
+  assert.deepEqual(await screens.locator('.finding:visible summary b').allTextContents(), ['color-contrast']);
+  await page.getByLabel('Show').selectOption('review');
+  assert.deepEqual(await screens.locator('.screen-name').allTextContents(), ['History']);
+  assert.equal(await screens.locator('.flagged').textContent(), '0 flagged');
+  await page.getByRole('button', { name: 'Reset filters' }).click();
+  assert.equal(await screens.count(), 2);
+  assert.equal(await page.locator('#occurrences').textContent(), '3');
 });

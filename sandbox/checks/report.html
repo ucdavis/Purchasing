@@ -8,6 +8,7 @@
 <title>PrePurchasing accessibility review</title>
 <style>
   * { box-sizing:border-box }
+  [hidden] { display:none !important }
   :root { color-scheme:light; --ink:#102d4e; --gray:#425970; --border:#ccd7e2; --blue:#06578b }
   body { font:1rem/1.5 system-ui,sans-serif; margin:0; color:var(--ink); background:#f4f7fa; overflow-wrap:anywhere }
   .wrap { width:min(68rem,92%); margin:auto }
@@ -20,12 +21,23 @@
   h2,h3 { margin:0; line-height:1.3 }
   h2 { font-size:1.35rem }
   h3 { margin-top:1.2rem; font-size:1.05rem }
-  p,footer,.muted,small,.location { color:var(--gray) }
+  p,footer,.muted,.flagged,small,.location { color:var(--gray) }
   p { margin:.45rem 0 1rem }
   header p { color:#d0e4f8; margin-bottom:0; font-size:.95rem }
-  section,.metrics { background:white; padding:1.35rem; margin:1.4rem 0; border:1px solid var(--border); border-radius:.8rem }
+  section,.overview { background:white; padding:1.35rem; margin:1.4rem 0; border:1px solid var(--border); border-radius:.8rem }
   main.wrap { margin-top:-2rem }
-  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; font-size:.94rem; margin:0 0 1rem }
+  .overview { margin:0 0 1rem }
+  fieldset { min-width:0; margin:0 0 1.25rem; padding:0; border:0 }
+  legend { padding:0; margin-bottom:.6rem; font-weight:650 }
+  .levels,.levels label { display:flex; align-items:center; gap:.55rem; font-size:.93rem }
+  .levels { flex-wrap:wrap }
+  .levels label { cursor:pointer; padding:.5rem .8rem; border:1px solid #889aab; border-radius:.45rem }
+  .levels input { margin:0; accent-color:var(--blue); width:1rem; height:1rem }
+  .levels label:has(:checked) { border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); background:#e0f1fc }
+  .levels b { font-variant-numeric:tabular-nums }
+  .levels .muted { margin-left:.4rem }
+  .level { display:inline-block; background:#e6eff7; color:var(--ink); border-radius:.3rem; font-size:.8rem; font-weight:600; padding:.1rem .35rem; text-align:center }
+  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; font-size:.94rem }
   .metrics div { padding-left:1rem; border-left:3px solid #88afcb }
   .metrics div:nth-child(2) { border-color:#b03b2e }
   .metrics b { display:block; font-size:1.9rem; line-height:1.25; font-variant-numeric:tabular-nums }
@@ -35,7 +47,7 @@
   :focus-visible { outline:3px solid #0768b1; outline-offset:3px }
   summary:hover,button:hover { background:#edf6ff }
   .rules { display:grid; grid-template-columns:1fr 1fr; column-gap:1.75rem; row-gap:.2rem }
-  .rules button { display:grid; align-items:center; grid-template-columns:10.8rem 1fr 2rem 4.7rem; gap:.55rem; text-align:left; font-size:.9rem; border-color:transparent; padding:.45rem .55rem }
+  .rules button { display:grid; align-items:center; grid-template-columns:10.3rem 4.2rem 1fr 2rem 4.7rem; gap:.55rem; text-align:left; font-size:.9rem; border-color:transparent; padding:.45rem .55rem }
   .rules button[aria-pressed=true] { background:#e0f1fc; border-color:var(--blue); box-shadow:inset .22rem 0 var(--blue) }
   .rules strong,.rules small { text-align:right; font-variant-numeric:tabular-nums }
   .rules small { font-size:.86rem }
@@ -70,43 +82,92 @@
   footer { margin:1rem 0 2.5rem }
   @media(max-width:59rem) { .rules { grid-template-columns:1fr } .metrics { grid-template-columns:1fr 1fr } }
   @media(max-width:44rem) {
-    section,.metrics { padding:.8rem }
+    section,.overview { padding:.8rem }
     .screen > summary { grid-template-columns:1rem 1fr 1fr; gap:.45rem }
     .screen-name { grid-column:2/-1 }
     .screen .role { grid-column:2/-1 }
     .screen > summary span:nth-of-type(3) { grid-column:2 }
-    .rules button { grid-template-columns:minmax(6rem,1fr) 1.6rem 4.4rem; padding:.55rem .25rem }
+    .rules button { grid-template-columns:1fr 4.2rem 2rem 4.4rem; padding:.55rem .25rem }
     .track { display:none }
     .filters h2 { flex-basis:100% }
     .body { padding:.6rem }
+  }
+  @media(max-width:28rem) {
+    .levels label { flex-basis:100% }
+    .levels b { margin-left:auto }
+    .rules button { grid-template-columns:1fr 2rem 4.4rem; gap:.25rem }
+    .rules .level { grid-column:1; grid-row:2; justify-self:start }
   }
 </style>
 </head>
 <body>
 <!-- results -->
 <script>
+  const levels = document.querySelector('#levels');
   const role = document.querySelector('#role');
   const kind = document.querySelector('#kind');
   const options = [...document.querySelectorAll('[data-rule]')];
   const screens = [...document.querySelectorAll('.screen')];
   let rule = '';
-  function filter() {
-    for (const button of options) button.setAttribute('aria-pressed', String(button.dataset.rule === rule));
-    for (const screen of screens) {
-      const data = screen.dataset;
-      for (const finding of screen.querySelectorAll('[data-violation]')) {
-        finding.classList.toggle('match', finding.dataset.violation === rule);
+  function updateChart(matches) {
+    const visibleRules = options.filter(matches);
+    if (!visibleRules.some(button => button.dataset.rule === rule)) rule = '';
+    for (const button of options) {
+      button.hidden = !matches(button);
+      button.setAttribute('aria-pressed', String(button.dataset.rule === rule));
+      if (!button.hidden) {
+        button.querySelector('.track span').style.width = 100 * button.dataset.count / visibleRules[0].dataset.count + '%';
       }
-      screen.hidden = (role.value && data.role !== role.value) ||
-        (rule && !data.rules.split(' ').includes(rule)) ||
-        (kind.value === 'issue' && !data.rules) ||
-        (kind.value === 'clear' && Boolean(data.rules)) ||
-        (kind.value === 'review' && data.review === '0');
     }
-    const count = screens.filter(s => !s.hidden).length;
-    document.querySelector('#status').textContent = count + ' of ' + screens.length + ' states' +
-      (rule ? ' with ' + rule + ' violations' : '') + '. Expand a row for evidence and a screenshot.';
+    if (options.length) {
+      document.querySelector('#no-rules').hidden = visibleRules.length > 0;
+      document.querySelector('#rule-hint').hidden = !visibleRules.length;
+    }
+    document.querySelector('#rule-count').textContent = visibleRules.length;
   }
+  function filter() {
+    const level = levels.querySelector(':checked').value;
+    const matches = item => !level || item.dataset.level === level;
+    updateChart(matches);
+    // The overview covers every role. Role, rule and status only narrow the screen list.
+    let affected = 0, occurrences = 0, review = 0;
+    for (const screen of screens) {
+      let flagged = 0, pending = 0;
+      for (const finding of screen.querySelectorAll('.finding')) {
+        finding.hidden = !matches(finding);
+        finding.classList.toggle('match', !finding.hidden && finding.dataset.violation === rule);
+        if (finding.hidden) continue;
+        if (finding.dataset.violation) flagged += Number(finding.dataset.count);
+        else pending++;
+      }
+      if (flagged) affected++;
+      if (pending) review++;
+      occurrences += flagged;
+      const badge = screen.querySelector('.flagged');
+      badge.textContent = flagged + ' flagged';
+      badge.classList.toggle('issue', flagged > 0);
+      screen.querySelector('.review-count').textContent = pending + ' to review';
+      screen.querySelector('.no-violations').hidden = flagged > 0;
+      screen.querySelector('.review-heading').hidden = !pending;
+      screen.hidden = (role.value && screen.dataset.role !== role.value) ||
+        (rule && !screen.querySelector('.match')) ||
+        (kind.value === 'issue' && !flagged) ||
+        (kind.value === 'clear' && flagged > 0) ||
+        (kind.value === 'review' && !pending);
+    }
+    document.querySelector('#affected').textContent = affected;
+    document.querySelector('#occurrences').textContent = occurrences;
+    document.querySelector('#review').textContent = review;
+    const count = screens.filter(s => !s.hidden).length;
+    document.querySelector('#status').textContent = (level ? 'Level ' + level + ' · ' : '') +
+      count + ' of ' + screens.length + ' states' +
+      (rule ? ' with ' + rule + ' violations' : '') +
+      (count ? '. Expand a row for evidence and a screenshot.' : '. Try another filter.');
+  }
+  levels.addEventListener('change', event => {
+    if (!kind.value || kind.value === 'issue') kind.value = event.target.value ? 'issue' : '';
+    filter();
+  });
   for (const button of options) button.addEventListener('click', () => {
     rule = rule === button.dataset.rule ? '' : button.dataset.rule;
     if (rule && kind.value === 'clear') kind.value = '';
@@ -115,6 +176,7 @@
   role.addEventListener('change', filter);
   kind.addEventListener('change', () => { if (kind.value === 'clear') rule = ''; filter(); });
   document.querySelector('#clear').addEventListener('click', () => {
+    levels.querySelector('[value=""]').checked = true;
     role.value = kind.value = rule = '';
     filter();
   });

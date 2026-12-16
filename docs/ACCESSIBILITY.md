@@ -38,7 +38,9 @@ The approver needs DEMO-1001 to be pending. If it has moved on, use a separate f
 
 ## Read the results
 
-Select a rule in the chart or filter by role. Expand a screen to see its screenshot and the evidence for each rule, including CSS selectors, HTML, impact and axe guidance. The counts include repeated controls across states. For example, one shared label issue may show up on multiple dialogs. **Needs human review** lists checks axe could not decide. These are separate from violations.
+Choose **Level A** or **Level AA** to see just that level’s rules, counts and evidence. Use **All levels** for the full AA target, which includes Level A. The numbers beside the filters count flagged elements across all roles, including repeated controls in different states. Levels come from axe’s WCAG tags and are independent of impact ratings such as serious or critical.
+
+Selecting a level initially shows screens with violations. Use **Show** to include other screens or choose **Needs human review** for checks axe could not decide at that level. These checks are counted separately. Refine the screen list by role or choose a rule in the chart to highlight its findings. Expand a screen to see its screenshot, CSS selectors, HTML, impact and axe guidance. **Reset filters** restores the complete report.
 
 Each run replaces `output/playwright/accessibility/index.html` and `results.json`. The HTML is self-contained. Copy it before another run to compare changes. The earlier `sandbox/checks/axe-results.json` array remains available. All three files are ignored by Git. Treat screenshots, markup and URLs as local test artifacts.
 
